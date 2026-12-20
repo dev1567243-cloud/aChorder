@@ -10,6 +10,7 @@ JS_MODULES = [
     'synth.js',
     'theory.js',
     'guitar.js',
+    'audio_analyzer.js',
     'app.js',
 ]
 

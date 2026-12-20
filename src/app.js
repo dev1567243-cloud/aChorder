@@ -57,11 +57,25 @@ function applyLanguage() {
   const saveBtn = document.querySelector('.presets .mini-btn');
   if (saveBtn) saveBtn.textContent = t('saveBtn');
 
+  const fileBtn = document.getElementById('btnAudioFile');
+  if (fileBtn) fileBtn.textContent = t('audioFileBtn');
+  const micBtn = document.getElementById('btnMic');
+  if (micBtn && !micStream) micBtn.textContent = t('micBtn');
+  
+
   const legendSpans = document.querySelectorAll('.legend span');
   if (legendSpans.length >= 2) {
     legendSpans[0].innerHTML = `<i class="dot" style="background:#2563eb"></i>${t('legendChord')}`;
     legendSpans[1].innerHTML = `<i class="dot" style="background:#10b981"></i>${t('legendScale')}`;
   }
+  
+  const syncTitleEl = document.getElementById('syncTitle');
+  if (syncTitleEl) syncTitleEl.textContent = t('syncTitle');
+  
+  const dDown = document.getElementById('btnDensityDown');
+  if (dDown) dDown.textContent = t('densityDown');
+  const dUp = document.getElementById('btnDensityUp');
+  if (dUp) dUp.textContent = t('densityUp');
 
   const helpBox = document.querySelector('#helpModal .help-box');
   if (helpBox) {

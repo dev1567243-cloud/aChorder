@@ -49,6 +49,11 @@ const I18N = {
       'Cmaj7 C7/E Fmaj7 Dm7/G': 'Слэш-бас: C7/E, Dm7/G'
     },
     saveBtn: '⭐ Сохранить',
+    audioFileBtn: '📂 Из файла',
+    micBtn: '🎙 Микрофон',
+	syncTitle: '🎧 Лента аккордов (клик по карточке = пауза и звук аккорда, ↪ = перемотка)',
+	densityDown: '− Реже',
+	densityUp: '+ Чаще',
     legendChord: 'Звуки аккорда (клик = звук)',
     legendScale: 'Ноты лада (импровизация)',
     rootOrder: 'Основной вид',
@@ -159,6 +164,11 @@ const I18N = {
       'Cmaj7 C7/E Fmaj7 Dm7/G': 'Slash Bass: C7/E, Dm7/G'
     },
     saveBtn: '⭐ Save',
+    audioFileBtn: '📂 From File',
+    micBtn: '🎙 Mic',
+	syncTitle: '🎧 Chord Tape (click card = pause & play chord, ↪ = seek track)',
+	densityDown: '− Simpler',
+	densityUp: '+ Detailed',
     legendChord: 'Chord tones (click = play)',
     legendScale: 'Scale tones (improvisation)',
     rootOrder: 'Root position',

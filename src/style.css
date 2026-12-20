@@ -64,3 +64,17 @@ select, input[type="number"] { padding: 10px; border-radius: 6px; border: 1px so
   .controls select, .controls button { flex: 1 1 auto; text-align: center; font-size: 13px; padding: 8px; }
   .presets select { font-size: 13px; padding: 8px; width: 100%; }
 }
+
+.sync-player-box { display: none; width: 100%; background: #161b26; border: 1px solid #3b82f6; border-radius: 8px; padding: 12px; margin-top: 8px; box-sizing: border-box; }
+.sync-player-box.visible { display: block; }
+.sync-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: #93c5fd; gap: 8px; flex-wrap: wrap; }
+.chord-tape { display: flex; gap: 8px; overflow-x: auto; padding: 8px 4px; margin-bottom: 10px; background: #0f131a; border-radius: 6px; border: 1px solid #2a3441; scroll-behavior: smooth; }
+.tape-item { flex: 0 0 auto; min-width: 68px; background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 6px 10px; text-align: center; cursor: pointer; transition: all 0.15s; user-select: none; }
+.tape-item:hover { border-color: #60a5fa; background: #26354d; }
+.tape-item.active { background: #2563eb; border-color: #93c5fd; color: #fff; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4); }
+.tape-time { font-size: 10px; color: #94a3b8; display: block; margin-bottom: 2px; font-family: monospace; }
+.tape-item.active .tape-time { color: #dbeafe; }
+.tape-name { font-size: 15px; font-weight: bold; color: #f8fafc; display: block; }
+.tape-seek { font-size: 10px; color: #34d399; margin-top: 3px; display: inline-block; padding: 1px 5px; border-radius: 3px; background: rgba(16, 185, 129, 0.15); }
+.tape-seek:hover { background: rgba(16, 185, 129, 0.35); }
+.sync-audio { width: 100%; height: 36px; border-radius: 6px; outline: none; }

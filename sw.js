@@ -1,4 +1,4 @@
-const CACHE_NAME = 'achorder-v3';
+const CACHE_NAME = 'achorder-v7';
 const ASSETS = new Array('./', './index.html', './manifest.json', './icon.png');
 
 self.addEventListener('install', (event) => {

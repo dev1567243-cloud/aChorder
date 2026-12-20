@@ -44,6 +44,30 @@
   <button class="btn-play" onclick="playProgression()">▶ Играть</button>
   <button class="btn-stop" onclick="stopPlayback()">■ Стоп</button>
   <button class="mini-btn" onclick="exportMIDI()" title="Скачать прогрессию в формате MIDI">💾 MIDI</button>
+
+  <input type="file" id="audioFileInput" accept="audio/*" style="display:none" onchange="analyzeAudioFile(this)" />
+  <button class="mini-btn" id="btnAudioFile" onclick="document.getElementById('audioFileInput').click()" title="Распознать аккорды из аудиофайла (MP3/WAV)">📂 Из файла</button>
+  <button class="mini-btn" id="btnMic" onclick="toggleMicRecognition()" title="Слушать аккорды с микрофона">🎙 Микрофон</button>
+  <div id="analyzerStatus" style="display:none; width:100%; background:#1e293b; border:1px solid #3b82f6; color:#93c5fd; padding:8px 12px; border-radius:6px; font-size:13px; box-sizing:border-box;"></div>
+
+  <div id="syncPlayerBox" class="sync-player-box">
+    <div class="sync-header">
+      <span id="syncTitle">🎧 Лента аккордов (клик = пауза и звук, ↪ = перемотка)</span>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <span id="densityWrap" style="display:inline-flex; align-items:center; gap:4px; background:#0f131a; padding:2px 6px; border-radius:4px; border:1px solid #334155;">
+          <button type="button" class="mini-btn" id="btnDensityDown" onclick="changeHarmonicDensity(-1)" style="padding:2px 7px; margin:0;" title="Упростить гармонию (реже смена аккордов)">− Реже</button>
+          <span id="densityLevelText" style="font-size:12px; color:#60a5fa; font-weight:bold; min-width:34px; text-align:center;">4 / 4</span>
+          <button type="button" class="mini-btn" id="btnDensityUp" onclick="changeHarmonicDensity(1)" style="padding:2px 7px; margin:0;" title="Вернуть больше деталей и аккордов">+ Чаще</button>
+        </span>
+        <button type="button" class="mini-btn" id="btnHideSync" onclick="toggleSyncPlayer(false)" style="padding:2px 8px;">✕</button>
+      </div>
+    </div>
+
+    <div id="chordTape" class="chord-tape"></div>
+    <audio id="syncAudio" class="sync-audio" controls></audio>
+  </div>
+ 
+ 
   <label style="font-size:13px; color:#ddd; cursor:pointer; display:flex; align-items:center; gap:4px;">
     <input type="checkbox" id="loopCheck"> Loop
   </label>
