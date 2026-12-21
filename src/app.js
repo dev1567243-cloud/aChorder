@@ -1,101 +1,216 @@
-function toggleLanguage() {
-  currentLang = currentLang === 'ru' ? 'en' : 'ru';
-  localStorage.setItem('chord_parser_lang', currentLang);
-  applyLanguage();
+let renderedSteps = new Array();
+let songItems = new Array();
+let selectedTileIdx = -1;
+let isTextEditorMode = false;
+let renderDebounceTimer = null;
+
+function parseTextToSongItems(rawText) {
+  const existingTimes = new Array();
+  songItems.forEach(it => {
+    if (it.type === 'chord') existingTimes.push(it.time);
+  });
+
+  const rawChunks = rawText.split(/(\/\*[\s\S]*?\*\/)/g);
+  const items = new Array();
+  let cIdx = 0;
+
+  rawChunks.forEach(chunk => {
+    if (!chunk) return;
+    if (chunk.startsWith('/*') && chunk.endsWith('*/')) {
+      const secName = chunk.slice(2, -2).trim();
+      if (secName) items.push({ type: 'section', value: secName, time: null });
+    } else {
+      chunk.split(/->|,|\s+/).filter(Boolean).forEach(tok => {
+        const savedTime = cIdx < existingTimes.length ? existingTimes[cIdx] : null;
+        items.push({ type: 'chord', value: tok, time: savedTime });
+        cIdx++;
+      });
+    }
+  });
+  return items;
+}
+
+function syncSongItemsToTextarea() {
+  const input = document.getElementById('progInput');
+  if (!input) return;
+  const parts = songItems.map(it => it.type === 'section' ? `\n/*${it.value}*/` : it.value);
+  input.value = parts.join(' ').replace(/\s+\n/g, '\n').trim();
+  autoResizeInput();
+}
+
+function toggleScoreMode() {
+  isTextEditorMode = !isTextEditorMode;
+  const visPane = document.getElementById('visualScorePane');
+  const txtPane = document.getElementById('textScorePane');
+  const btn = document.getElementById('btnToggleEditorMode');
+
+  if (isTextEditorMode) {
+    syncSongItemsToTextarea();
+    visPane.style.display = 'none';
+    txtPane.style.display = 'block';
+    if (btn) btn.textContent = currentLang === 'ru' ? '🎨 Плитки' : '🎨 Tiles';
+    autoResizeInput();
+  } else {
+    songItems = parseTextToSongItems(document.getElementById('progInput').value);
+    txtPane.style.display = 'none';
+    visPane.style.display = 'block';
+    if (btn) btn.textContent = currentLang === 'ru' ? '📝 Текст' : '📝 Text';
+    render();
+  }
+}
+
+function renderUnifiedTape() {
+  const tape = document.getElementById('unifiedTape');
+  if (!tape) return;
+  tape.innerHTML = '';
+
+  songItems.forEach((item, idx) => {
+    const tile = document.createElement('div');
+    tile.className = 'u-tile' + (item.type === 'section' ? ' u-tile-sec' : '') + (idx === selectedTileIdx ? ' selected' : '');
+    tile.id = `u-tile-${idx}`;
+
+    if (item.type === 'chord' && item.time !== null && item.time !== undefined) {
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'u-tile-time';
+      timeSpan.textContent = formatTimeSec(item.time);
+      tile.appendChild(timeSpan);
+    }
+
+    const valSpan = document.createElement('span');
+    valSpan.className = 'u-tile-val';
+    valSpan.textContent = item.value;
+    tile.appendChild(valSpan);
+
+    tile.onclick = () => selectTile(idx);
+    tape.appendChild(tile);
+  });
+
+  const addChordBtn = document.createElement('div');
+  addChordBtn.className = 'u-tile u-tile-add';
+  addChordBtn.textContent = currentLang === 'ru' ? '+ Аккорд' : '+ Chord';
+  addChordBtn.onclick = () => addNewTile('chord');
+  tape.appendChild(addChordBtn);
+
+  const addSecBtn = document.createElement('div');
+  addSecBtn.className = 'u-tile u-tile-add';
+  addSecBtn.textContent = currentLang === 'ru' ? '+ Секция' : '+ Section';
+  addSecBtn.onclick = () => addNewTile('section');
+  tape.appendChild(addSecBtn);
+
+  updateTileInspector();
+}
+
+function selectTile(idx) {
+  selectedTileIdx = idx;
+  const item = songItems[idx];
+  if (!item) return;
+
+  if (item.type === 'chord') {
+    const audioEl = document.getElementById('syncAudio');
+    if (audioEl && !audioEl.paused) audioEl.pause();
+    const parsed = parseChord(item.value, document.getElementById('voicingMode').value);
+    if (parsed) {
+      const { voicing } = optimizeVoicing(parsed, null);
+      playChordSound(parsed.bassIdx, voicing, 1.3);
+    }
+  }
+  renderUnifiedTape();
+}
+
+function updateTileInspector() {
+  const insp = document.getElementById('tileInspector');
+  if (!insp) return;
+  if (selectedTileIdx < 0 || selectedTileIdx >= songItems.length) {
+    insp.classList.remove('visible');
+    return;
+  }
+
+  const item = songItems[selectedTileIdx];
+  insp.classList.add('visible');
+  const lbl = document.getElementById('inspectorLabel');
+  if (lbl) lbl.textContent = `${item.type === 'section' ? '📁' : '🎵'} ${item.value}`;
+
+  const seekBtn = document.getElementById('btnInspSeek');
+  const audioEl = document.getElementById('syncAudio');
+  if (seekBtn) {
+    const canSeek = item.type === 'chord' && item.time !== null && audioEl && audioEl.src;
+    seekBtn.style.display = canSeek ? 'inline-block' : 'none';
+  }
+}
+
+function editSelectedTile() {
+  if (selectedTileIdx < 0 || selectedTileIdx >= songItems.length) return;
+  const item = songItems[selectedTileIdx];
+  const msg = item.type === 'section'
+    ? (currentLang === 'ru' ? 'Название секции (например, Chorus):' : 'Section name (e.g. Chorus):')
+    : (currentLang === 'ru' ? 'Введите новый аккорд:' : 'Enter new chord:');
+  const val = prompt(msg, item.value);
+  if (val && val.trim()) {
+    songItems[selectedTileIdx].value = val.trim();
+    syncSongItemsToTextarea();
+    render();
+  }
+}
+
+function seekSelectedTile() {
+  if (selectedTileIdx < 0 || selectedTileIdx >= songItems.length) return;
+  const item = songItems[selectedTileIdx];
+  const audioEl = document.getElementById('syncAudio');
+  if (audioEl && item && item.time !== null) {
+    audioEl.currentTime = item.time;
+    audioEl.play();
+  }
+}
+
+function insertAfterSelectedTile() {
+  if (selectedTileIdx < 0 || selectedTileIdx >= songItems.length) return;
+  const val = prompt(currentLang === 'ru' ? 'Вставить аккорд (или /*Секция*/):' : 'Insert chord (or /*Section*/):', 'C');
+  if (!val || !val.trim()) return;
+  const clean = val.trim();
+  const isSec = clean.startsWith('/*') && clean.endsWith('*/');
+  const newItem = isSec
+    ? { type: 'section', value: clean.slice(2, -2).trim(), time: null }
+    : { type: 'chord', value: clean, time: null };
+  songItems.splice(selectedTileIdx + 1, 0, newItem);
+  selectedTileIdx++;
+  syncSongItemsToTextarea();
   render();
 }
 
-function applyLanguage() {
-  document.documentElement.lang = currentLang;
-  document.getElementById('appTitle').textContent = t('title');
-  document.getElementById('langBtn').textContent = currentLang === 'ru' ? '🌐 EN' : '🌐 RU';
-  document.getElementById('helpBtn').textContent = t('helpBtn');
-  document.getElementById('progInput').placeholder = t('placeholder');
-
-  const qbBtns = document.querySelectorAll('#quickBar button');
-  if (qbBtns.length >= 9) {
-    qbBtns[7].textContent = t('spaceBtn');
-    qbBtns[8].textContent = t('doneBtn');
-  }
-
-  const ctrlBtns = document.querySelectorAll('.controls > button');
-  if (ctrlBtns.length >= 4) {
-    ctrlBtns[0].textContent = t('semiDown');
-    ctrlBtns[1].textContent = t('semiUp');
-    ctrlBtns[2].textContent = t('playBtn');
-    ctrlBtns[3].textContent = t('stopBtn');
-  }
-
-  const bpmLabel = document.getElementById('bpmInput').parentElement;
-  if (bpmLabel && bpmLabel.firstChild) {
-    bpmLabel.firstChild.textContent = t('tempoLabel') + ' ';
-  }
-
-  const mapSelect = (id, dict) => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    Array.from(sel.options).forEach(opt => {
-      if (dict[opt.value]) opt.textContent = dict[opt.value];
-    });
-  };
-
-  mapSelect('waveSelect', t('waves'));
-  mapSelect('rhythmSelect', t('rhythms'));
-  mapSelect('handSelect', t('hands'));
-  mapSelect('voicingMode', t('voicings'));
-  mapSelect('viewMode', t('views'));
-
-  const presetSel = document.getElementById('presetSelect');
-  if (presetSel) {
-    presetSel.options[0].textContent = t('presetPlaceholder');
-    const groups = presetSel.querySelectorAll('optgroup');
-    if (groups[0]) groups[0].label = t('presetBuiltIn');
-    if (groups[1]) groups[1].label = t('presetCustom');
-    mapSelect('presetSelect', t('presets'));
-  }
-
-  const saveBtn = document.querySelector('.presets .mini-btn');
-  if (saveBtn) saveBtn.textContent = t('saveBtn');
-
-  const fileBtn = document.getElementById('btnAudioFile');
-  if (fileBtn) fileBtn.textContent = t('audioFileBtn');
-  const micBtn = document.getElementById('btnMic');
-  if (micBtn && !micStream) micBtn.textContent = t('micBtn');
-  
-
-  const legendSpans = document.querySelectorAll('.legend span');
-  if (legendSpans.length >= 2) {
-    legendSpans[0].innerHTML = `<i class="dot" style="background:#2563eb"></i>${t('legendChord')}`;
-    legendSpans[1].innerHTML = `<i class="dot" style="background:#10b981"></i>${t('legendScale')}`;
-  }
-  
-  const syncTitleEl = document.getElementById('syncTitle');
-  if (syncTitleEl) syncTitleEl.textContent = t('syncTitle');
-  
-  const dDown = document.getElementById('btnDensityDown');
-  if (dDown) dDown.textContent = t('densityDown');
-  const dUp = document.getElementById('btnDensityUp');
-  if (dUp) dUp.textContent = t('densityUp');
-
-  const helpBox = document.querySelector('#helpModal .help-box');
-  if (helpBox) {
-    helpBox.innerHTML = `
-      <div class="help-header">
-        <h3>${t('helpTitle')}</h3>
-        <button class="btn-stop" style="padding:5px 10px; font-size:13px;" onclick="toggleHelp(false)">${t('helpClose')}</button>
-      </div>
-      ${t('helpBody')}
-    `;
-  }
+function deleteSelectedTile() {
+  if (selectedTileIdx < 0 || selectedTileIdx >= songItems.length) return;
+  songItems.splice(selectedTileIdx, 1);
+  if (selectedTileIdx >= songItems.length) selectedTileIdx = songItems.length - 1;
+  syncSongItemsToTextarea();
+  render();
 }
 
-let renderedSteps = new Array();
+function addNewTile(type) {
+  const msg = type === 'section'
+    ? (currentLang === 'ru' ? 'Название новой секции (например, Verse-2):' : 'New section name:')
+    : (currentLang === 'ru' ? 'Введите аккорд (например, Am7):' : 'Enter chord:');
+  const val = prompt(msg, type === 'section' ? 'Chorus' : 'Am7');
+  if (!val || !val.trim()) return;
+  songItems.push({ type, value: val.trim(), time: null });
+  selectedTileIdx = songItems.length - 1;
+  syncSongItemsToTextarea();
+  render();
+}
 
-function showQuickBar(show) {
-  const bar = document.getElementById('quickBar');
-  if (!bar) return;
-  if (show) bar.classList.add('visible');
-  else bar.classList.remove('visible');
+function autoResizeInput() {
+  const el = document.getElementById('progInput');
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.min(260, Math.max(54, el.scrollHeight)) + 'px';
+}
+
+function debouncedRender() {
+  autoResizeInput();
+  clearTimeout(renderDebounceTimer);
+  renderDebounceTimer = setTimeout(() => {
+    songItems = parseTextToSongItems(document.getElementById('progInput').value);
+    render();
+  }, 350);
 }
 
 function insertToken(str) {
@@ -107,47 +222,83 @@ function insertToken(str) {
   setTimeout(() => {
     input.focus();
     input.setSelectionRange(start + str.length, start + str.length);
-    render();
+    debouncedRender();
   }, 0);
+}
+
+function handlePresetSelect(selectEl) {
+  const val = selectEl.value;
+  if (!val) return;
+  const opt = selectEl.options[selectEl.selectedIndex];
+  if (opt && opt.dataset.trackId) {
+    loadTrackFromDB(opt.dataset.trackId);
+  } else {
+    setProg(val);
+  }
 }
 
 function setProg(str) {
   stopPlayback();
   guitarShapeIndices = {};
+  selectedTileIdx = -1;
   document.getElementById('progInput').value = str;
+  songItems = parseTextToSongItems(str);
+  autoResizeInput();
   render();
 }
 
 function transposeProgression(semitones) {
   stopPlayback();
-  const input = document.getElementById('progInput');
   const norm = {'Db':'C#','Eb':'D#','Gb':'F#','Ab':'G#','Bb':'A#'};
   const scaleNotes = semitones < 0 ? FLAT : SHARP;
 
-  input.value = input.value.replace(/([A-G][#b]?)/g, (note) => {
-    const idx = SHARP.indexOf(norm[note] || note);
-    if (idx === -1) return note;
-    const newIdx = (idx + semitones + 12) % 12;
-    return scaleNotes[newIdx];
+  songItems.forEach(item => {
+    if (item.type === 'chord') {
+      item.value = item.value.replace(/([A-G][#b]?)/g, (note) => {
+        const idx = SHARP.indexOf(norm[note] || note);
+        if (idx === -1) return note;
+        return scaleNotes[(idx + semitones + 12) % 12];
+      });
+    }
   });
+  syncSongItemsToTextarea();
   render();
 }
 
+
 function render() {
-  const raw = document.getElementById('progInput').value;
+  if (songItems.length === 0) {
+    songItems = parseTextToSongItems(document.getElementById('progInput').value);
+  }
+  renderUnifiedTape();
+
   const handMode = document.getElementById('handSelect').value;
   const voicingMode = document.getElementById('voicingMode').value;
   const viewMode = document.getElementById('viewMode').value;
-  const tokens = raw.split(/->|,|\s+/).filter(Boolean);
+
   const container = document.getElementById('results');
   container.innerHTML = '';
   renderedSteps = new Array();
   let prevVoicing = null;
+  let chordIdx = 0;
   const isBlack = new Array(0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0);
 
-  tokens.forEach((tok, idx) => {
-    const chord = parseChord(tok, voicingMode);
+  songItems.forEach((item) => {
+    if (item.type === 'section') {
+      if (item.value) {
+        const div = document.createElement('div');
+        div.className = 'section-divider';
+        div.textContent = `— ${item.value} —`;
+        container.appendChild(div);
+      }
+      return;
+    }
+
+    const idx = chordIdx;
+    const chord = parseChord(item.value, voicingMode);
     if (!chord) return;
+    chordIdx++;
+
     const { voicing, inversion } = optimizeVoicing(chord, prevVoicing);
     prevVoicing = voicing;
     renderedSteps.push({ chord, voicing });
@@ -155,7 +306,6 @@ function render() {
     const { rh, lh } = getFingerings(voicing);
     const fingers = handMode === 'lh' ? lh : rh;
     const voicedNotes = voicing.map(semi => chord.names[((semi % 12) + 12) % 12]);
-
     const invLabel = voicingMode === 'rootless' ? 'Rootless' : (inversion === 0 ? t('rootOrder') : `${inversion}${t('invSuffix')}`);
     const bassInfo = chord.hasSlash ? ` | <strong>${t('bassLabel')}</strong> ${chord.bassNote}` : '';
     const scaleTranslated = t('scales')[chord.scaleName] || chord.scaleName;
@@ -292,6 +442,101 @@ function render() {
   });
 }
 
+
+function toggleLanguage() {
+  currentLang = currentLang === 'ru' ? 'en' : 'ru';
+  localStorage.setItem('chord_parser_lang', currentLang);
+  applyLanguage();
+  render();
+}
+
+function applyLanguage() {
+  document.documentElement.lang = currentLang;
+  document.getElementById('appTitle').textContent = t('title');
+  document.getElementById('langBtn').textContent = currentLang === 'ru' ? '🌐 EN' : '🌐 RU';
+  document.getElementById('helpBtn').textContent = t('helpBtn');
+  document.getElementById('progInput').placeholder = t('placeholder');
+
+  const modeBtn = document.getElementById('btnToggleEditorMode');
+  if (modeBtn) {
+    modeBtn.textContent = isTextEditorMode
+      ? (currentLang === 'ru' ? '🎨 Плитки' : '🎨 Tiles')
+      : (currentLang === 'ru' ? '📝 Текст' : '📝 Text');
+  }
+
+  const dDown = document.getElementById('btnDensityDown');
+  if (dDown) dDown.textContent = t('densityDown');
+  const dUp = document.getElementById('btnDensityUp');
+  if (dUp) dUp.textContent = t('densityUp');
+
+  const qbBtns = document.querySelectorAll('#quickBar button');
+  if (qbBtns.length >= 10) {
+    qbBtns[7].textContent = currentLang === 'ru' ? '/*Куплет*/' : '/*Verse*/';
+    qbBtns[8].textContent = currentLang === 'ru' ? '/*Припев*/' : '/*Chorus*/';
+  }
+
+  const ctrlBtns = document.querySelectorAll('.controls > button');
+  if (ctrlBtns.length >= 4) {
+    ctrlBtns[0].textContent = t('semiDown');
+    ctrlBtns[1].textContent = t('semiUp');
+    ctrlBtns[2].textContent = t('playBtn');
+    ctrlBtns[3].textContent = t('stopBtn');
+  }
+
+  const fileBtn = document.getElementById('btnAudioFile');
+  if (fileBtn) fileBtn.textContent = t('audioFileBtn');
+  const micBtn = document.getElementById('btnMic');
+  if (micBtn && !micStream) micBtn.textContent = t('micBtn');
+
+  const bpmLabel = document.getElementById('bpmInput').parentElement;
+  if (bpmLabel && bpmLabel.firstChild) {
+    bpmLabel.firstChild.textContent = t('tempoLabel') + ' ';
+  }
+
+  const mapSelect = (id, dict) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    Array.from(sel.options).forEach(opt => {
+      if (dict[opt.value]) opt.textContent = dict[opt.value];
+    });
+  };
+
+  mapSelect('waveSelect', t('waves'));
+  mapSelect('rhythmSelect', t('rhythms'));
+  mapSelect('handSelect', t('hands'));
+  mapSelect('voicingMode', t('voicings'));
+  mapSelect('viewMode', t('views'));
+
+  const presetSel = document.getElementById('presetSelect');
+  if (presetSel) {
+    presetSel.options[0].textContent = t('presetPlaceholder');
+    const groups = presetSel.querySelectorAll('optgroup');
+    if (groups[0]) groups[0].label = t('presetBuiltIn');
+    if (groups[1]) groups[1].label = t('presetCustom');
+    mapSelect('presetSelect', t('presets'));
+  }
+
+  const saveBtn = document.querySelector('.presets .mini-btn');
+  if (saveBtn) saveBtn.textContent = t('saveBtn');
+
+  const legendSpans = document.querySelectorAll('.legend span');
+  if (legendSpans.length >= 2) {
+    legendSpans[0].innerHTML = `<i class="dot" style="background:#2563eb"></i>${t('legendChord')}`;
+    legendSpans[1].innerHTML = `<i class="dot" style="background:#10b981"></i>${t('legendScale')}`;
+  }
+
+  const helpBox = document.querySelector('#helpModal .help-box');
+  if (helpBox) {
+    helpBox.innerHTML = `
+      <div class="help-header">
+        <h3>${t('helpTitle')}</h3>
+        <button class="btn-stop" style="padding:5px 10px; font-size:13px;" onclick="toggleHelp(false)">${t('helpClose')}</button>
+      </div>
+      ${t('helpBody')}
+    `;
+  }
+}
+
 function toggleHelp(show) {
   const modal = document.getElementById('helpModal');
   if (show) modal.classList.add('open');
@@ -315,9 +560,10 @@ function loadCustomPresets() {
 }
 
 function saveCustomPreset() {
+  if (!isTextEditorMode) syncSongItemsToTextarea();
   const prog = document.getElementById('progInput').value.trim();
   if (!prog) return;
-  const name = prompt('Введите название для этой прогрессии (например, «Моя песня»):', prog);
+  const name = prompt(t('promptPresetName'), prog);
   if (!name) return;
 
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -331,11 +577,19 @@ function saveCustomPreset() {
 function deleteCustomPreset() {
   const select = document.getElementById('presetSelect');
   const selectedOption = select.options[select.selectedIndex];
-  if (!selectedOption || selectedOption.dataset.custom !== 'true') {
-    alert('Выберите сначала вашу сохранённую прогрессию из раздела «Мои сохранённые прогрессии».');
+  if (!selectedOption) return;
+
+  if (selectedOption.dataset.trackId) {
+    if (!confirm(`${t('confirmDelete')} «${selectedOption.textContent}»?`)) return;
+    deleteTrackFromDB(selectedOption.dataset.trackId);
     return;
   }
-  if (!confirm(`Удалить «${selectedOption.textContent}»?`)) return;
+
+  if (selectedOption.dataset.custom !== 'true') {
+    alert(t('alertSelectCustom'));
+    return;
+  }
+  if (!confirm(`${t('confirmDelete')} «${selectedOption.textContent}»?`)) return;
 
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
   const updated = saved.filter(item => item.prog !== selectedOption.value);
@@ -412,5 +666,7 @@ document.addEventListener('touchstart', () => {
 }, { passive: true });
 
 loadCustomPresets();
+refreshSavedTracksList();
 applyLanguage();
+autoResizeInput();
 render();

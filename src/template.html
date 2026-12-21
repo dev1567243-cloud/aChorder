@@ -8,8 +8,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 
-<script src="https://surikov.github.io/webaudiofont/npm/dist/WebAudioFontPlayer.js"></script>
-
 <title>aChorder — Any Chord Parser, Scales & Synth</title>
 
 <style>
@@ -27,18 +25,61 @@
 </div>
 
 <div class="controls">
-  <input type="text" id="progInput" value="Dm9 G7#9b13 Cmaj9#11" placeholder="Например: Dm7 G7 Cmaj7" oninput="render()" onfocus="showQuickBar(true)" />
-  <div id="quickBar" class="quick-bar">
-    <button type="button" onmousedown="insertToken('m')">m</button>
-    <button type="button" onmousedown="insertToken('7')">7</button>
-    <button type="button" onmousedown="insertToken('maj7')">maj7</button>
-    <button type="button" onmousedown="insertToken('9')">9</button>
-    <button type="button" onmousedown="insertToken('#')">#</button>
-    <button type="button" onmousedown="insertToken('b')">b</button>
-    <button type="button" onmousedown="insertToken('/')">/</button>
-    <button type="button" onmousedown="insertToken(' ')" style="background:#374151;">Пробел</button>
-    <button type="button" onclick="showQuickBar(false)" style="background:#065f46; margin-left:auto;">✓ Готово</button>
+
+  <div class="score-box">
+    <div class="score-toolbar">
+      <span class="score-title" id="scoreTitle">🎼 Партитура (клик по плитке = звук и действия)</span>
+      <div class="score-actions">
+        <button type="button" class="mini-btn" id="btnToggleEditorMode" onclick="toggleScoreMode()" style="margin:0; border-color:#3b82f6; color:#93c5fd;">📝 Текст</button>
+        <button type="button" class="mini-btn" id="btnCopyTape" onclick="copyTapeProgression()" style="margin:0;" title="Скопировать прогрессию в буфер">📋 Copy</button>
+      </div>
+    </div>
+
+    <!-- Визуальный режим: Единая лента плиток -->
+    <div id="visualScorePane">
+      <div id="unifiedTape" class="unified-tape"></div>
+      <div id="tileInspector" class="tile-inspector">
+        <span class="tile-inspector-label" id="inspectorLabel">Выбрано: Am</span>
+        <button type="button" class="mini-btn" id="btnInspEdit" onclick="editSelectedTile()" style="background:#2563eb; border-color:#60a5fa;">✎ Изменить</button>
+        <button type="button" class="mini-btn" id="btnInspSeek" onclick="seekSelectedTile()" style="background:#065f46; border-color:#10b981; display:none;">↪ К месту трека</button>
+        <button type="button" class="mini-btn" id="btnInspInsert" onclick="insertAfterSelectedTile()">+ После</button>
+        <button type="button" class="mini-btn" id="btnInspDelete" onclick="deleteSelectedTile()" style="background:#7f1d1d; border-color:#dc2626;">🗑 Удалить</button>
+      </div>
+    </div>
+
+    <!-- Текстовый режим (скрыт по умолчанию, открывается кнопкой «📝 Текст») -->
+    <div id="textScorePane" style="display:none;">
+      <textarea id="progInput" rows="2" placeholder="Например: /*Intro*/ Dm9 G7#9b13 Cmaj9#11" oninput="debouncedRender()">Dm9 G7#9b13 Cmaj9#11</textarea>
+      <div id="quickBar" class="quick-bar visible" style="margin-top:8px;">
+        <button type="button" onmousedown="insertToken('m')">m</button>
+        <button type="button" onmousedown="insertToken('7')">7</button>
+        <button type="button" onmousedown="insertToken('maj7')">maj7</button>
+        <button type="button" onmousedown="insertToken('9')">9</button>
+        <button type="button" onmousedown="insertToken('#')">#</button>
+        <button type="button" onmousedown="insertToken('b')">b</button>
+        <button type="button" onmousedown="insertToken('/')">/</button>
+        <button type="button" onmousedown="insertToken(' /*Verse*/ ')" style="background:#065f46;">/*Verse*/</button>
+        <button type="button" onmousedown="insertToken(' /*Chorus*/ ')" style="background:#065f46;">/*Chorus*/</button>
+        <button type="button" onmousedown="insertToken('\n')" style="background:#374151;">↵</button>
+      </div>
+    </div>
+
+    <!-- Встроенный док аудиоплеера (появляется при загрузке MP3/WAV или записи с микрофона) -->
+    <div id="audioDock" class="audio-dock">
+      <div class="audio-dock-bar">
+        <span>🎧 Аудиодорожка синхронизирована с лентой</span>
+        <span id="densityWrap" style="display:inline-flex; align-items:center; gap:4px; background:#0f131a; padding:2px 6px; border-radius:4px; border:1px solid #334155;">
+          <button type="button" class="mini-btn" id="btnSaveTrack" onclick="saveCurrentTrackToDB()" style="padding:2px 8px; margin:0; background:#065f46; border-color:#10b981;" title="Сохранить аудио и разметку аккордов в память устройства">💾 Сохранить трек</button>
+          <button type="button" class="mini-btn" id="btnDensityDown" onclick="changeHarmonicDensity(-1)" style="padding:2px 7px; margin:0;">− Реже</button>
+          <span id="densityLevelText" style="font-size:12px; color:#60a5fa; font-weight:bold; min-width:34px; text-align:center;">4 / 4</span>
+          <button type="button" class="mini-btn" id="btnDensityUp" onclick="changeHarmonicDensity(1)" style="padding:2px 7px; margin:0;">+ Чаще</button>
+        </span>
+      </div>
+      <audio id="syncAudio" class="sync-audio" controls></audio>
+    </div>
   </div>
+
+
   <button class="mini-btn" onclick="transposeProgression(-1)" title="Сдвинуть на полутон вниз">−1 пт</button>
   <button class="mini-btn" onclick="transposeProgression(1)" title="Сдвинуть на полутон вверх">+1 пт</button>
   <button class="btn-play" onclick="playProgression()">▶ Играть</button>
@@ -50,23 +91,6 @@
   <button class="mini-btn" id="btnMic" onclick="toggleMicRecognition()" title="Слушать аккорды с микрофона">🎙 Микрофон</button>
   <div id="analyzerStatus" style="display:none; width:100%; background:#1e293b; border:1px solid #3b82f6; color:#93c5fd; padding:8px 12px; border-radius:6px; font-size:13px; box-sizing:border-box;"></div>
 
-  <div id="syncPlayerBox" class="sync-player-box">
-    <div class="sync-header">
-      <span id="syncTitle">🎧 Лента аккордов (клик = пауза и звук, ↪ = перемотка)</span>
-      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-        <span id="densityWrap" style="display:inline-flex; align-items:center; gap:4px; background:#0f131a; padding:2px 6px; border-radius:4px; border:1px solid #334155;">
-          <button type="button" class="mini-btn" id="btnDensityDown" onclick="changeHarmonicDensity(-1)" style="padding:2px 7px; margin:0;" title="Упростить гармонию (реже смена аккордов)">− Реже</button>
-          <span id="densityLevelText" style="font-size:12px; color:#60a5fa; font-weight:bold; min-width:34px; text-align:center;">4 / 4</span>
-          <button type="button" class="mini-btn" id="btnDensityUp" onclick="changeHarmonicDensity(1)" style="padding:2px 7px; margin:0;" title="Вернуть больше деталей и аккордов">+ Чаще</button>
-        </span>
-        <button type="button" class="mini-btn" id="btnHideSync" onclick="toggleSyncPlayer(false)" style="padding:2px 8px;">✕</button>
-      </div>
-    </div>
-
-    <div id="chordTape" class="chord-tape"></div>
-    <audio id="syncAudio" class="sync-audio" controls></audio>
-  </div>
- 
  
   <label style="font-size:13px; color:#ddd; cursor:pointer; display:flex; align-items:center; gap:4px;">
     <input type="checkbox" id="loopCheck"> Loop
@@ -102,7 +126,7 @@
 </div>
 
 <div class="presets">
-  <select id="presetSelect" onchange="if(this.value) setProg(this.value)" style="flex: 1 1 260px; max-width: 520px; border-color: #3b82f6;">
+  <select id="presetSelect" onchange="handlePresetSelect(this)" style="flex: 1 1 260px; max-width: 520px; border-color: #3b82f6;">
     <option value="">-- Выбрать готовую прогрессию --</option>
     <optgroup label="Встроенные шаблоны">
       <option value="Cm7">Одиночный аккорд: Cm7</option>
@@ -113,6 +137,7 @@
       <option value="Cmaj7 C7/E Fmaj7 Dm7/G">Слэш-бас: C7/E, Dm7/G</option>
     </optgroup>
     <optgroup label="Мои сохранённые прогрессии" id="customPresetsGroup"></optgroup>
+    <optgroup label="🎧 Мои сохранённые треки" id="savedTracksGroup"></optgroup>
   </select>
   <button class="mini-btn" onclick="saveCustomPreset()" title="Сохранить текущую прогрессию в список">⭐ Сохранить</button>
   <button class="mini-btn" onclick="deleteCustomPreset()" title="Удалить выбранную пользовательскую прогрессию" style="color:#fca5a5;">🗑</button>

@@ -7,10 +7,16 @@ SW_FILE = 'sw.js'
 
 JS_MODULES = [
     'i18n.js',
+    'waf_player.js',
+    'sound/0040_Aspirin_sf2_file.js',
+    'sound/0240_Aspirin_sf2_file.js',
+    'sound/0890_Aspirin_sf2_file.js',
+    'sound/0810_Aspirin_sf2_file.js',
     'synth.js',
     'theory.js',
     'guitar.js',
     'audio_analyzer.js',
+    'storage_db.js',
     'app.js',
 ]
 

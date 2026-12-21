@@ -94,26 +94,24 @@ const I18N = {
     helpBody: `
       <h4>0. Главная задача: расшифровка любого аккорда</h4>
       <ul>
-        <li><strong>Перевод из букв в ноты:</strong> введите обозначение аккорда (например, <code>Am</code>, <code>F#m7</code> или <code>G7#9</code>), и программа найдёт все его ноты.</li>
-        <li><strong>Готовая постановка рук:</strong> подсвечивает нужные клавиши на пианино и лады на 6-струнном гитарном грифе с удобными пальцами.</li>
+        <li><strong>Из букв в ноты:</strong> выберите или впишите любой аккорд (например, <code>Am</code>, <code>F#m7</code> или <code>G7#9b13</code>), и программа покажет его ноты и лад для импровизации.</li>
+        <li><strong>Постановка рук:</strong> подсвечивает клавиши на пианино (с пальцами [1]–[5]) и до 5 позиций на 6-струнном гитарном грифе.</li>
       </ul>
-      <h4>1. Зачем нужны прогрессии и готовые шаблоны</h4>
+      <h4>1. Единая Лента Партитуры и секции песни</h4>
       <ul>
-        <li><strong>Прогрессия</strong> — это цепочка аккордов через пробел (например, <code>Dm7 G7 Cmaj7</code>). Программа показывает, как плавно переходить от аккорда к аккорду без скачков рук.</li>
-        <li><strong>Слэш-аккорды (<code>C7/E</code>)</strong> — аккорд слева играется сверху, а нота справа (<code>E</code>) звучит как отдельный бас.</li>
-        <li><strong>Кнопки −1 пт / +1 пт</strong> — сдвигают всю песню ниже или выше под ваш голос.</li>
+        <li><strong>Плитки аккордов и секций:</strong> нажмите на любую плитку — прозвучит аккорд, а снизу откроются крупные кнопки (<strong>✎ Изменить</strong>, <strong>+ После</strong>, <strong>🗑 Удалить</strong>).</li>
+        <li><strong>Текстовый режим (📝 Текст):</strong> позволяет вводить аккорды через пробел, вставлять текст из интернета и добавлять разделители частей песни в формате <code>/*Intro*/</code>, <code>/*Verse*/</code>, <code>/*Chorus*/</code>.</li>
       </ul>
-      <h4>2. Умное голосоведение и раскладки</h4>
+      <h4>2. Снятие аккордов из аудио и «Дискаунтер»</h4>
       <ul>
-        <li><strong>Голосоведение</strong> — автоматический подбор обращений для плавного перехода между аккордами.</li>
-        <li><strong>Режим Rootless</strong> — убирает бас из аккорда, оставляя джазовые «краски» (удобно при игре с басистом).</li>
-        <li><strong>Цифры [1] – [5]</strong> — рекомендуемые пальцы: <strong>1</strong> — большой, <strong>5</strong> — мизинец.</li>
+        <li><strong>📂 Из файла / 🎙 Микрофон:</strong> анализирует MP3/WAV или ваш голос/гитару с микрофона и строит синхронизированную с аудиоплеером ленту аккордов.</li>
+        <li><strong>Регулятор плотности (− Реже / + Чаще):</strong> упрощает гармонию от подробного оригинала (<code>4/4</code>) до базовых опорных трезвучий (<code>1/4</code>).</li>
+        <li><strong>💾 Сохранить трек:</strong> сохраняет аудиозапись вместе с отредактированной разметкой аккордов прямо в память браузера (раздел <em>«Мои сохранённые треки»</em>).</li>
       </ul>
-      <h4>3. Цвета, звук и сохранение</h4>
+      <h4>3. Звук, голосоведение и экспорт</h4>
       <ul>
-        <li><strong style="color:#60a5fa;">Синие ноты</strong> — звуки аккорда. <strong style="color:#34d399;">Зелёные ноты</strong> — гамма (лад) для импровизации.</li>
-        <li><strong>Loop и Ритм-паттерны</strong> — зацикливают проигрывание в стиле ровного аккорда, свинга, босса-новы или перебора.</li>
-        <li><strong>⭐ Сохранить</strong> — запоминает ваши прогрессии в память устройства. <strong>💾 MIDI</strong> — скачивает нотный файл для редакторов (MuseScore и др.).</li>
+        <li><strong>Голосоведение и Rootless:</strong> плавно соединяет соседние аккорды без скачков рук.</li>
+        <li><strong>Тембры и ритмы:</strong> встроенные сэмплы (Rhodes, Акустическая гитара, Pad, Pluck) и 4 стиля аккомпанемента с функцией зацикливания (<strong>Loop</strong>) и экспортом в <strong>💾 MIDI</strong>.</li>
       </ul>`
   },
   en: {
@@ -209,26 +207,24 @@ const I18N = {
     helpBody: `
       <h4>0. Core Purpose: Instant Chord Decoder</h4>
       <ul>
-        <li><strong>Letters to Notes:</strong> Type any chord symbol (e.g., <code>Am</code>, <code>F#m7</code>, or <code>G7#9</code>) to instantly find all its notes.</li>
-        <li><strong>Hand Fingerings:</strong> Highlights keys on the piano and frets on the 6-string guitar with comfortable fingerings.</li>
+        <li><strong>Letters to Notes:</strong> Enter any chord symbol (e.g., <code>Am</code>, <code>F#m7</code>, or <code>G7#9b13</code>) to see its notes and matching improvisation scale.</li>
+        <li><strong>Hand Fingerings:</strong> Highlights piano keys (with fingers [1]–[5]) and up to 5 CAGED positions on the 6-string guitar fretboard.</li>
       </ul>
-      <h4>1. Progressions & Templates</h4>
+      <h4>1. Unified Score Tape & Song Sections</h4>
       <ul>
-        <li><strong>Progression</strong> — a sequence of chords separated by spaces (e.g., <code>Dm7 G7 Cmaj7</code>). Shows smooth transitions without awkward hand jumps.</li>
-        <li><strong>Slash Chords (<code>C7/E</code>)</strong> — plays the chord on top with the specified bass note (<code>E</code>) at the bottom.</li>
-        <li><strong>−1 st / +1 st buttons</strong> — transpose the entire progression down or up by semitones.</li>
+        <li><strong>Interactive Tiles:</strong> Tap any tile to audition the chord and open the action bar (<strong>✎ Edit</strong>, <strong>+ After</strong>, <strong>🗑 Delete</strong>).</li>
+        <li><strong>Text Mode (📝 Text):</strong> Type chords separated by spaces, paste chord charts, and add song structure markers like <code>/*Intro*/</code>, <code>/*Verse*/</code>, <code>/*Chorus*/</code>.</li>
       </ul>
-      <h4>2. Voice Leading & Voicings</h4>
+      <h4>2. Audio Chord Recognition & Simplifier</h4>
       <ul>
-        <li><strong>Voice Leading</strong> — automatically picks chord inversions for minimal finger movement.</li>
-        <li><strong>Rootless Mode</strong> — omits the root note, leaving rich jazz extensions (ideal when playing with a bassist).</li>
-        <li><strong>Numbers [1] – [5]</strong> — recommended piano fingers: <strong>1</strong> = thumb, <strong>5</strong> = pinky.</li>
+        <li><strong>📂 From File / 🎙 Mic:</strong> Analyzes MP3/WAV tracks or live mic input and builds a timeline-synced chord tape.</li>
+        <li><strong>Harmonic Density (− Simpler / + Detailed):</strong> Simplifies complex harmony from full detail (<code>4/4</code>) down to basic triads (<code>1/4</code>).</li>
+        <li><strong>💾 Save Track:</strong> Stores the audio file together with your edited chord timeline offline in browser storage.</li>
       </ul>
-      <h4>3. Colors, Audio & Export</h4>
+      <h4>3. Sound, Voice Leading & Export</h4>
       <ul>
-        <li><strong style="color:#60a5fa;">Blue notes</strong> — chord tones. <strong style="color:#34d399;">Green notes</strong> — safe scale notes for soloing.</li>
-        <li><strong>Loop & Rhythms</strong> — loops playback using block chords, jazz swing, bossa nova, or arpeggio patterns.</li>
-        <li><strong>⭐ Save</strong> — stores custom progressions locally. <strong>💾 MIDI</strong> — downloads a standard MIDI file for DAWs or MuseScore.</li>
+        <li><strong>Voice Leading & Rootless:</strong> Connects adjacent chords smoothly with minimal hand movement.</li>
+        <li><strong>Tones & Rhythms:</strong> Built-in SoundFont samples (Rhodes, Acoustic Guitar, Pad, Pluck), 4 accompaniment rhythms, <strong>Loop</strong> mode, and <strong>💾 MIDI</strong> export.</li>
       </ul>`
   }
 };

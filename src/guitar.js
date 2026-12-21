@@ -1,7 +1,13 @@
 const GUITAR_TUNING = new Array(40, 45, 50, 55, 59, 64); // E2, A2, D3, G3, B3, E4
 let guitarShapeIndices = {};
+const guitarCache = {};
 
 function findGuitarVoicings(chord) {
+  const cacheKey = `${chord.symbol}_${chord.bassIdx}_${chord.pitchClasses.join(',')}`;
+  if (guitarCache[cacheKey]) {
+    return guitarCache[cacheKey];
+  }
+
   const targetPCs = chord.pitchClasses;
   let allShapes = new Array();
   const zones = new Array(
@@ -63,7 +69,13 @@ function findGuitarVoicings(chord) {
     }
   });
 
-  if (allShapes.length === 0) return new Array(new Array(-1, -1, -1, -1, -1, -1));
+  if (allShapes.length === 0) {
+	  return new Array(new Array(-1, -1, -1, -1, -1, -1));
+  } else {
+	const res = allShapes.map(item => item.frets); 
+	guitarCache[cacheKey] = res; 
+	return res;  
+  }
   allShapes.sort((a, b) => a.avg - b.avg);
   return allShapes.map(item => item.frets);
 }

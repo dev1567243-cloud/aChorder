@@ -48,9 +48,11 @@ function initAudio() {
 
     if (typeof WebAudioFontPlayer !== 'undefined') {
       wafPlayer = new WebAudioFontPlayer();
-      Object.values(WAF_FILES).forEach(item => {
-        wafPlayer.loader.startLoad(audioCtx, WAF_SOUND_DIR + item.file, item.varName);
-        wafPlayer.loader.waitLoad(() => {});
+      const list = new Array(WAF_FILES.epiano, WAF_FILES.guitar, WAF_FILES.pad, WAF_FILES.pluck);
+      list.forEach(item => {
+        if (typeof window[item.varName] !== 'undefined') {
+          wafPlayer.loader.decodeAfterLoading(audioCtx, item.varName);
+        }
       });
     }
   }
@@ -58,9 +60,14 @@ function initAudio() {
 }
 
 function getWafPreset(waveMode) {
-  if (!wafPlayer || !WAF_FILES[waveMode]) return null;
-  const varName = WAF_FILES[waveMode].varName;
-  return typeof window[varName] !== 'undefined' ? window[varName] : null;
+  if (!wafPlayer) return null;
+  let item = null;
+  if (waveMode === 'epiano') item = WAF_FILES.epiano;
+  else if (waveMode === 'guitar') item = WAF_FILES.guitar;
+  else if (waveMode === 'pad') item = WAF_FILES.pad;
+  else if (waveMode === 'pluck') item = WAF_FILES.pluck;
+  if (!item) return null;
+  return window[item.varName] || null;
 }
 
 function midiToFreq(midi) {
@@ -70,28 +77,45 @@ function midiToFreq(midi) {
 function playNote(midi, duration = 1.2, delay = 0, gainLevel = 0.22, forcePreset = null) {
   initAudio();
   const now = audioCtx.currentTime + delay;
-  const waveMode = forcePreset || document.getElementById('waveSelect').value;
+  const selEl = document.getElementById('waveSelect');
+  const waveMode = forcePreset || (selEl ? selEl.value : 'epiano');
   const wafPreset = getWafPreset(waveMode);
 
-  // Если загружен живой сэмпл SoundFont — играем им через мастер-шину с реверберацией
   if (wafPlayer && wafPreset) {
     wafPlayer.queueWaveTable(audioCtx, masterBus, wafPreset, now, midi, duration, gainLevel * 1.6);
     return;
   }
 
-  // Резервный встроенный синтезатор (если нет интернета при первом запуске)
+  // Резервный встроенный синтезатор (4 чётко различных тембра)
   const freq = midiToFreq(midi);
   const osc = audioCtx.createOscillator();
   const filter = audioCtx.createBiquadFilter();
   const gain = audioCtx.createGain();
 
-  osc.type = waveMode === 'pad' ? 'sawtooth' : 'triangle';
-  osc.frequency.setValueAtTime(freq, now);
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(waveMode === 'pad' ? 1100 : 2200, now);
+  if (waveMode === 'pad') {
+    osc.type = 'sawtooth';
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, now);
+  } else if (waveMode === 'guitar') {
+    osc.type = 'triangle';
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2800, now);
+    filter.frequency.exponentialRampToValueAtTime(320, now + duration * 0.6);
+  } else if (waveMode === 'pluck') {
+    osc.type = 'square';
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(3400, now);
+    filter.frequency.exponentialRampToValueAtTime(220, now + duration * 0.45);
+  } else {
+    osc.type = 'sine';
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1800, now);
+  }
 
+  osc.frequency.setValueAtTime(freq, now);
+  const attack = waveMode === 'pad' ? 0.18 : 0.015;
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(gainLevel, now + (waveMode === 'pad' ? 0.15 : 0.02));
+  gain.gain.linearRampToValueAtTime(gainLevel, now + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   osc.connect(filter);
@@ -109,7 +133,6 @@ function playChordSound(bassIdx, voicing, duration = 1.4) {
 }
 
 function playGuitarSound(midiNotes) {
-  // Для кнопки «Гитара» всегда используем тембр акустической гитары ('guitar')
   midiNotes.forEach((midi, idx) => {
     playNote(midi, 1.6, idx * 0.045, 0.24, 'guitar');
   });
